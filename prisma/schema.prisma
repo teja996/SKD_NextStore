@@ -1,0 +1,84 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       Int      @id @default(autoincrement())
+  email    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+enum Gender {
+  Boy   @map("B")
+  Girl @map("G")
+}
+
+enum Size {
+  XS
+  S
+  M 
+  L 
+  XL 
+}
+
+model Product {
+  id          Int       @id @default(autoincrement())
+  name        String
+  description String
+  gender   Gender
+  tags        String[]
+  size Size[]
+  coverImage    String @default("https://via.placeholder.com/400")
+  images      String[]
+  priceInPaise       Int
+  stock       Int
+  isAvailableForPurchase Boolean @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  orderItems  OrderItem[]
+  isFeatured  Boolean  @default(false)
+}
+
+enum Status {
+  PENDING @map("P")
+  SHIPPED @map("S")
+  DELIVERED @map("D")
+  RETURNED @map("R")
+}
+
+model Order {
+  id              Int         @id @default(autoincrement())
+  email           String
+  pricePaidInPaise           Int
+  status          Status      @default(PENDING)     // e.g., Pending, Shipped, Completed,Returned 
+  RazorpayId      String?     // To link back to Stripe session --------------
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  items           OrderItem[]
+  user User @relation(fields: [userID], references: [id])
+  userID Int
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  order     Order   @relation(fields: [orderId], references: [id])
+  orderId   Int
+  product   Product @relation(fields: [productId], references: [id])
+  productId Int
+  quantity  Int
+  price     Float   // price at time of purchase
+}
